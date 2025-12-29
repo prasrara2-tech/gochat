@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>GhoChat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+:root{
+  --bg:#0b141a;--panel:#202c33;--side:#111b21;
+  --me:#005c4b;--other:#202c33;--text:#fff
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI}
+body{background:var(--bg);color:var(--text);height:100vh;display:flex}
+
+/* SIDEBAR */
+.side{width:30%;background:var(--side);border-right:1px solid #333;display:flex;flex-direction:column}
+.side h2{padding:15px;background:var(--panel)}
+.search{padding:10px}
+.search input{width:100%;padding:8px;border-radius:5px;border:none}
+.chat-list{flex:1;overflow:auto}
+.chat{padding:12px;cursor:pointer;border-bottom:1px solid #333}
+.chat:hover,.active{background:#2a3942}
+.add{padding:10px}
+
+/* CHAT */
+.chat-area{width:70%;display:flex;flex-direction:column}
+.header{background:var(--panel);padding:10px}
+.messages{flex:1;padding:10px;overflow:auto}
+.msg{max-width:70%;padding:10px;border-radius:10px;margin-bottom:8px}
+.me{background:var(--me);margin-left:auto}
+.other{background:var(--other)}
+.time{font-size:10px;opacity:.6;text-align:right}
+
+/* INPUT */
+.input{display:flex;gap:5px;padding:10px;background:var(--panel)}
+.input input{flex:1;padding:10px;border-radius:20px;border:none}
+.input button{border:none;background:#00a884;color:#fff;border-radius:50%;padding:10px}
+
+@media(max-width:768px){
+  .side{display:none}
+  .chat-area{width:100%}
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="side">
+  <h2>GhoChat</h2>
+
+  <!-- SEARCH -->
+  <div class="search">
+    <input id="search" placeholder="Cari nama..." oninput="filterChat()">
+  </div>
+
+  <!-- LIST -->
+  <div class="chat-list" id="chatList"></div>
+
+  <!-- ADD -->
+  <div class="add">
+    <input id="newChat" placeholder="Tambah nama / grup">
+    <button onclick="addChat()">➕</button>
+  </div>
+</div>
+
+<!-- CHAT AREA -->
+<div class="chat-area">
+  <div class="header">
+    <b id="title">Pilih Chat</b><br>
+    <small id="seen">online</small>
+  </div>
+
+  <div class="messages" id="msgs"></div>
+
+  <div class="input">
+    <input id="text" placeholder="Ketik pesan..."
+      onkeydown="if(event.key==='Enter')send()">
+    <button onclick="send()">➤</button>
+  </div>
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, push, onChildAdded, set, onValue }
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+/* CONFIG */
+const firebaseConfig = {
+  apiKey: "AIzaSyCEamepceiYZtcqlcRnRmFHe0smkGfu_A4",
+  authDomain: "gochat-35172.firebaseapp.com",
+  projectId: "gochat-35172",
+  storageBucket: "gochat-35172.firebasestorage.app",
+  messagingSenderId: "206571646434",
+  appId: "1:206571646434:web:4036d43695a00474499dbb"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+/* USER */
+let user = localStorage.getItem("gho_user");
+if(!user) location.href="login.html";
+
+/* ROOMS */
+const roomsRef = ref(db,"rooms");
+let rooms = [];
+let chat = "";
+let chatRef;
+
+/* LOAD ROOMS */
+onValue(roomsRef,snap=>{
+  rooms = [];
+  chatList.innerHTML="";
+  snap.forEach(s=>{
+    rooms.push(s.key);
+    renderChat(s.key);
+  });
+});
+
+function renderChat(name){
+  let d=document.createElement("div");
+  d.className="chat";
+  d.innerText=name;
+  d.onclick=()=>openChat(name);
+  chatList.appendChild(d);
+}
+
+/* ADD CHAT */
+window.addChat=function(){
+  let n=newChat.value.trim();
+  if(!n) return;
+  set(ref(db,"rooms/"+n),true);
+  newChat.value="";
+}
+
+/* SEARCH */
+window.filterChat=function(){
+  let q=search.value.toLowerCase();
+  chatList.innerHTML="";
+  rooms.filter(r=>r.toLowerCase().includes(q))
+       .forEach(renderChat);
+}
+
+/* OPEN CHAT */
+window.openChat=function(n){
+  chat=n;
+  title.innerText=n;
+  msgs.innerHTML="";
+  chatRef=ref(db,"chats/"+n);
+  listen();
+}
+
+/* LISTEN MESSAGE */
+function listen(){
+  onChildAdded(chatRef,s=>{
+    let m=s.val();
+    let d=document.createElement("div");
+    d.className="msg "+(m.user===user?"me":"other");
+    d.innerHTML=`<b>${m.user}</b><br>${m.text}
+      <div class="time">✓✓</div>`;
+    msgs.appendChild(d);
+    msgs.scrollTop=msgs.scrollHeight;
+  });
+}
+
+/* SEND */
+window.send=function(){
+  if(!text.value||!chat) return;
+  push(chatRef,{user:user,text:text.value,time:Date.now()});
+  text.value="";
+}
+</script>
+</body>
+</html>

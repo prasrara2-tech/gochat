@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Login - GoChat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{
+  background:#0b141a;color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  height:100vh;font-family:Segoe UI
+}
+.card{
+  background:#202c33;padding:20px;border-radius:10px;width:280px
+}
+input,button{width:100%;padding:10px;margin:5px 0}
+button{background:#00a884;border:none;color:#fff;cursor:pointer}
+</style>
+</head>
+
+<body>
+<div class="card">
+  <h3>GhoChat</h3>
+  <input id="user" placeholder="Username">
+  <button onclick="login()">Login / Register</button>
+</div>
+
+<script>
+function login(){
+  let u = user.value.trim();
+  if(!u) return alert("Masukkan username!");
+  localStorage.setItem("gho_user", u);
+  window.location.href = "chat.html";
+}
+</script>
+</body>
+</html>
